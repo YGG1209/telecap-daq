@@ -1,32 +1,26 @@
 syntax = "proto3";
 
-// 机械臂关节空间状态或动作数据
-message JointFrame {
-  repeated float pos = 1;     // 关节位置列表
-  repeated float vel = 2;     // 关节速度列表
-  repeated float effort = 3;  // 关节力矩或电流列表
-  float gripper = 4;          // 夹爪开合度
+message ArmJointFrame {
+  repeated float pos = 1;  // 关节角列表
+  float gripper = 2;       // 夹爪开合数据
 }
 
-// 机械臂末端笛卡尔位姿状态或动作数据
 message PoseFrame {
   repeated float position = 1;     // 末端位置 [x, y, z]
   repeated float orientation = 2;  // 末端姿态四元数 [x, y, z, w]
-  float gripper = 3;               // 夹爪开合度
+  float gripper = 3;               // 夹爪开合数据
 }
 
-// 相机图像或深度帧数据
 message ImageFrame {
-  string format = 1;  // 图像编码格式（如 "jpeg", "png", "h264", "raw"）
+  string format = 1;  // 图像编码格式（如 "jpeg"）
   uint32 width = 2;   // 图像宽度
   uint32 height = 3;  // 图像高度
-  bytes data = 4;     // 图像二进制字节
+  bytes data = 4;     // 图像二进制数据
 }
 
-// 单集静态元数据与标定信息
 message EpisodeMeta {
-  string task_prompt = 1;       // 自然语言任务指令
-  string robot_id = 2;          // 机器人标识
-  string urdf = 3;              // 机器人URDF模型文本
-  string calibration_json = 4;  // 相机内外参标定JSON文本
+  string episode_id = 1;   // 单集编号标识
+  string task_prompt = 2;  // 自然语言任务指令
+  string robot_type = 3;   // 机器人型号
+  uint32 fps = 4;          // 基准采样帧率
 }

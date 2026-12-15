@@ -1,27 +1,21 @@
 from mcap_recorder import McapRecorder
-from schema_pb2 import EpisodeMeta, ImageFrame, JointFrame, PoseFrame
+from schema_pb2 import ArmJointFrame, EpisodeMeta, ImageFrame, PoseFrame
 
 
 class DataOrganizer:
-    """VLA数据组织器，按Protobuf图纸将数据序列化为二进制并调用McapRecorder写入。"""
-
-    # 初始化底层MCAP录制器实例
     def __init__(self, file_path: str):
         self.recorder = McapRecorder(file_path)
 
-    # 打包关节空间状态或动作数据并写入MCAP
-    def write_joint(
+    def write_arm_joint(
         self,
         topic: str,
-        pos,
+        pos,                   # 关节角列表
         log_time: int,
         publish_time: int,
-        vel=(),
-        effort=(),
-        gripper: float = 0.0,
+        gripper: float = 0.0,  # 夹爪开合数据
         sequence: int = 0,
     ):
-        msg = JointFrame(pos=pos, vel=vel, effort=effort, gripper=gripper)
+        msg = ArmJointFrame(pos=pos, gripper=gripper)
         self.recorder.write(
             topic=topic,
             data=msg.SerializeToString(),
@@ -30,15 +24,14 @@ class DataOrganizer:
             sequence=sequence,
         )
 
-    # 打包末端笛卡尔位姿状态或动作数据并写入MCAP
-    def write_pose(
+    def write_arm_pose(
         self,
         topic: str,
-        position,
-        orientation,
+        position,              # 末端位置 [x, y, z]
+        orientation,           # 末端姿态四元数 [x, y, z, w]
         log_time: int,
         publish_time: int,
-        gripper: float = 0.0,
+        gripper: float = 0.0,  # 夹爪开合数据
         sequence: int = 0,
     ):
         msg = PoseFrame(
@@ -54,14 +47,13 @@ class DataOrganizer:
             sequence=sequence,
         )
 
-    # 打包相机图像或深度帧数据并写入MCAP
-    def write_image(
+    def write_cam_image(
         self,
         topic: str,
-        data: bytes,
-        width: int,
-        height: int,
-        img_format: str,
+        data: bytes,        # 图像二进制数据
+        width: int,         # 图像宽度
+        height: int,        # 图像高度
+        img_format: str,    # 图像编码格式（如 "jpeg"）
         log_time: int,
         publish_time: int,
         sequence: int = 0,
@@ -80,22 +72,21 @@ class DataOrganizer:
             sequence=sequence,
         )
 
-    # 打包单集任务指令与标定元数据并写入MCAP
-    def write_meta(
+    def write_robot_meta(
         self,
-        task_prompt: str,
-        robot_id: str,
+        episode_id: str,               # 单集编号标识
+        task_prompt: str,              # 自然语言任务指令
+        robot_type: str,               # 机器人型号
         log_time: int,
         publish_time: int,
-        urdf: str = "",
-        calibration_json: str = "",
+        fps: int = 30,                 # 基准采样帧率
         topic: str = "/episode/meta",
     ):
         msg = EpisodeMeta(
+            episode_id=episode_id,
             task_prompt=task_prompt,
-            robot_id=robot_id,
-            urdf=urdf,
-            calibration_json=calibration_json,
+            robot_type=robot_type,
+            fps=fps,
         )
         self.recorder.write(
             topic=topic,
@@ -104,6 +95,5 @@ class DataOrganizer:
             publish_time=publish_time,
         )
 
-    # 调用底层接口刷盘或封装保存MCAP文件
     def save(self, is_finished: bool):
         self.recorder.save(is_finished)
