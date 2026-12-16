@@ -1,4 +1,4 @@
-from mcap_recorder import McapRecorder
+from src.epivault.mcap_recorder import McapRecorder
 from schema_pb2 import ArmJointFrame, EpisodeMeta, ImageFrame, PoseFrame
 
 

@@ -1,35 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "telecap-daq"
 version = "0.1.0"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.12"
 dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/epivault", "src/telerig"]
 
 [dependency-groups]
 gello = [
-    "gello",
+    "dm-control==1.0.27",
     "dynamixel-sdk",
-    "dm_control",
+    "gello",
+    "numpy==1.26.4",
     "omegaconf==2.3.0",
-    "Pillow",
-    "pin==3.7.0",
-    "pygame",
-    "pyspacemouse",
-    "PyQt6",
-    "pyquaternion",
-    "pyrealsense2",
+    "pillow==10.3.0",
+    "pygame==2.5.2",
+    "pyrobotiqgripper==3.0.0",
     "pyzmq",
-    "pure-python-adb",
-    "quaternion",
-    "setuptools",
+    "setuptools==70.0.0",
+    "termcolor==2.4.0",
     "tyro",
     "ur-rtde",
-    "zmq",
-    "xarm",
-    "xarm-python-sdk",
-    "numpy-quaternion",
-    "termcolor",
 ]
+
+[tool.uv]
+default-groups = ["gello"]
 
 [tool.uv.sources]
 gello = { path = "third_party/gello_software", editable = true }
-dynamixel-sdk = { path = "third_party/gello_software/third_party/DynamixelSDK/python", editable = true }
