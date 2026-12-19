@@ -22,5 +22,4 @@ message EpisodeMeta {
   string episode_id = 1;   // 单集编号标识
   string task_prompt = 2;  // 自然语言任务指令
   string robot_type = 3;   // 机器人型号
-  uint32 fps = 4;          // 基准采样帧率
 }

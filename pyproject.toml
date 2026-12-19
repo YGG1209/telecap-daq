@@ -12,24 +12,41 @@ dependencies = []
 packages = ["src/epivault", "src/telerig"]
 
 [dependency-groups]
-gello = [
-    "dm-control==1.0.27",
-    "dynamixel-sdk",
-    "gello",
+common = [
     "numpy==1.26.4",
     "omegaconf==2.3.0",
-    "pillow==10.3.0",
-    "pygame==2.5.2",
-    "pyrobotiqgripper==3.0.0",
     "pyzmq",
-    "setuptools==70.0.0",
-    "termcolor==2.4.0",
-    "tyro",
     "ur-rtde",
 ]
 
+gello = [
+    { include-group = "common" },
+    "dm-control==1.0.27",
+    "dynamixel-sdk",
+    "gello",
+    "pillow==10.3.0",
+    "pygame==2.5.2",
+    "setuptools==70.0.0",
+    "termcolor==2.4.0",
+    "tyro",
+]
+
+epivault = [
+    "grpcio-tools",
+    "mcap",
+    "protobuf",
+]
+
+telerig = [
+    { include-group = "common" },
+    "opencv-python==4.10.0.84",
+    "pyrobotiqgripper==3.0.0",
+    "pyzed",
+]
+
 [tool.uv]
-default-groups = ["gello"]
+default-groups = ["common", "gello", "epivault", "telerig"]
 
 [tool.uv.sources]
 gello = { path = "third_party/gello_software", editable = true }
+pyzed = { url = "https://download.stereolabs.com/zedsdk/5.6/whl/linux_x86_64/pyzed-5.6-cp311-cp311-linux_x86_64.whl" }
