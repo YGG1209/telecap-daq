@@ -1,22 +1,21 @@
 import atexit
-from pathlib import Path
+import pickle
 import select
 import sys
 import time
 
 import numpy as np
 from gello.agents.gello_agent import DynamixelRobotConfig
+import zmq
 
 from telerig.robot.robotiq import gripper_control
 from telerig.robot.ur5.ur_rc import Ur_RC
 
-GELLO_PORT = "/dev/ttyUSB1"  # GELLO串口设备路径
-INIT_SPEED = 0.25            # 初始对齐moveJ关节速度
-INIT_ACCEL = 0.1             # 初始对齐moveJ关节加速度
-GRIPPER_DEADBAND = 2         # 夹爪指令发送死区阈值(0~255)
-
-JOINT_LIMIT_MIN = np.array([-6.283, -6.283, -3.14, -6.283, -6.283, -6.283])  # 6轴角度下限
-JOINT_LIMIT_MAX = np.array([6.283, 6.283, 3.14, 6.283, 6.283, 6.283])        # 6轴角度上限
+GELLO_PORT = "/dev/ttyUSB1"             # GELLO串口设备路径
+ZMQ_PUB_ADDR = "tcp://127.0.0.1:5555"   # 状态广播ZMQ地址
+INIT_SPEED = 0.25                       # 初始对齐moveJ关节速度
+INIT_ACCEL = 0.1                        # 初始对齐moveJ关节加速度
+GRIPPER_DEADBAND = 2                    # 夹爪指令发送死区阈值(0~255)
 
 GELLO_CONFIG = DynamixelRobotConfig(
     joint_ids=(1, 2, 3, 4, 5, 6),
@@ -34,22 +33,26 @@ GELLO_CONFIG = DynamixelRobotConfig(
 
 
 class GelloUR5Teleop:
-    """基于GELLO主手与Ur_RC接口的UR5机械臂实时遥操作控制器。"""
+    """基于GELLO主手与Ur_RC接口的UR5机械臂实时遥操作与状态广播控制器。"""
 
-    # 初始化UR5接口、GELLO手柄与夹爪连接
+    # 初始化UR5接口、GELLO手柄、夹爪连接及ZMQ广播端
     def __init__(self):
         self.ur = Ur_RC()
         self.gello = GELLO_CONFIG.make_robot(port=GELLO_PORT)
         self.gripper = gripper_control.connect()
+        self.zmq_ctx = zmq.Context()
+        self.pub_sock = self.zmq_ctx.socket(zmq.PUB)
+        self.pub_sock.setsockopt(zmq.SNDHWM, 1)
+        self.pub_sock.bind(ZMQ_PUB_ADDR)
         self.gripper_min = float("inf")
         self.gripper_max = float("-inf")
         self.prev_gripper_cmd = -1
         atexit.register(self.close)
 
-    # 读取GELLO前6轴目标关节角并做安全限位裁剪
+    # 读取GELLO前6轴目标关节角
     def read_gello_joints(self):
         target_q = np.asarray(self.gello.get_joint_state()[:6], dtype=float)
-        return np.clip(target_q, JOINT_LIMIT_MIN, JOINT_LIMIT_MAX)
+        return target_q
 
     # 交互式采集GELLO夹爪开合极值完成标定
     def calibrate_gripper(self):
@@ -85,7 +88,18 @@ class GelloUR5Teleop:
             self.prev_gripper_cmd = cmd
         return ratio
 
-    # 执行标定、初始对齐并进入实时servoJ遥操循环
+    # 读取UR5实时状态并连同夹爪开合比例通过ZMQ非阻塞广播
+    def publish_state(self, gripper_ratio: float):
+        actual_q, actual_tcp = self.ur.ur_r()
+        payload = {
+            "q": actual_q,
+            "tcp": actual_tcp,
+            "gripper": gripper_ratio,
+            "pub_time": time.time_ns(),
+        }
+        self.pub_sock.send(pickle.dumps(payload))
+
+    # 执行标定、初始对齐并进入实时servoJ遥操与广播循环
     def run(self):
         self.calibrate_gripper()
         self.align_start_pose()
@@ -93,10 +107,13 @@ class GelloUR5Teleop:
         while True:
             target_q = self.read_gello_joints()
             self.ur.ur_c_servoj(target_q)
-            self.step_gripper()
+            gripper_ratio = self.step_gripper()
+            self.publish_state(gripper_ratio)
 
-    # 断开夹爪并平滑停止释放UR5连接
+    # 断开夹爪、关闭ZMQ并平滑停止释放UR5连接
     def close(self):
+        self.pub_sock.close()
+        self.zmq_ctx.term()
         gripper_control.disconnect(self.gripper)
         self.ur.close()
 

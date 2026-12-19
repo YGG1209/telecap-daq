@@ -8,6 +8,7 @@
     disconnect(g)       → 断开连接
 """
 
+
 import pyrobotiqgripper as rq
 
 COM_PORT = "/dev/ttyUSB0"
@@ -15,11 +16,13 @@ BAUDRATE = 115200
 DEVICE_ID = 9
 
 
+# 创建并激活连接Robotiq夹爪
 def connect():
-    """创建并连接夹爪，自动 activate + start。"""
     g = rq.RobotiqGripper(
-        com_port=COM_PORT, device_id=DEVICE_ID,
-        connection_type=rq.GRIPPER_MODE_RTU, baudrate=BAUDRATE,
+        com_port=COM_PORT,
+        device_id=DEVICE_ID,
+        connection_type=rq.GRIPPER_MODE_RTU,
+        baudrate=BAUDRATE,
     )
     if not g.isActivated():
         g.activate()
@@ -27,29 +30,28 @@ def connect():
     return g
 
 
+# 按归一化比例移动夹爪(0.0张开, 1.0闭合)
 def move(g, ratio, speed=255, force=70):
-    """按归一化比例移动。ratio: 0.0=张开, 1.0=闭合。
-    自动处理通信超时导致的 NotStarted（moveJ 等长操作后首次调用时触发）。"""
-    pos = int(max(0.0, min(1.0, ratio)) * 255)
-    try:
-        g.move(pos, speed=speed, force=force, wait=False, readStatus=False)
-    except rq.GripperNotStartedError:
-        g.start()
-        g.move(pos, speed=speed, force=force, wait=False, readStatus=False)
+    pos = int(ratio * 255)
+    g.move(pos, speed=speed, force=force, wait=False, readStatus=False)
 
 
+# 张开夹爪
 def open(g):
     g.open()
 
 
+# 闭合夹爪
 def close(g):
     g.close()
 
 
+# 读取夹爪当前位置(0~255)
 def position(g):
     return g.position()
 
 
+# 停止并断开夹爪连接
 def disconnect(g):
     g.stop()
     g.disconnect()

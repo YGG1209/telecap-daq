@@ -8,7 +8,8 @@ DT = 1.0 / HZ              # 单步控制周期
 MAX_VEL = 1.0              # 最大角速度（大跟手快但猛，小平缓更安全）
 MAX_STEP = MAX_VEL * DT    # 单步最大步长（大单步跨度大，小过渡更柔和）
 MAX_LAG = 0.25             # 最大跟随偏差（大允许滞后多，小受阻防弹射更严）
-JOINT_LIMIT = 2.0 * np.pi  # 关节角软限位（大可转范围宽，小行程限制严）
+JOINT_LIMIT_MIN = np.array([-6.283, -6.283, -3.14, -6.283, -6.283, -6.283])  # 6轴角度下限（大可转范围宽，小行程限制严）
+JOINT_LIMIT_MAX = np.array([6.283, 6.283, 3.14, 6.283, 6.283, 6.283])        # 6轴角度上限（大可转范围宽，小行程限制严）
 LOOKAHEAD_TIME = 0.15      # 前瞻平滑时间（大平顺但滞后，小跟手但易抖）
 GAIN = 200                 # 跟随比例增益（大刚硬易震荡，小柔顺但略滞后）
 MOVEJ_VEL = 0.5            # moveJ关节速度（大移动快，小移动慢更安全）
@@ -27,7 +28,7 @@ class Ur_RC:
     # 对目标6关节角做行程、速度与跟随误差限幅后下发servoJ控制
     def ur_c_servoj(self, target_q):
         t_start = self.rtde_c.initPeriod()
-        target = np.clip(np.asarray(target_q, dtype=float), -JOINT_LIMIT, JOINT_LIMIT)
+        target = np.clip(np.asarray(target_q, dtype=float), JOINT_LIMIT_MIN, JOINT_LIMIT_MAX)
         delta = target - self.cmd_q
         max_delta = np.abs(delta).max()
         if max_delta > MAX_STEP:
@@ -39,7 +40,7 @@ class Ur_RC:
 
     # 对目标6关节角做软限位后执行moveJ点到点运动并同步当前指令角
     def ur_c_movej(self, target_q, vel: float = MOVEJ_VEL, acc: float = MOVEJ_ACC):
-        target = np.clip(np.asarray(target_q, dtype=float), -JOINT_LIMIT, JOINT_LIMIT)
+        target = np.clip(np.asarray(target_q, dtype=float), JOINT_LIMIT_MIN, JOINT_LIMIT_MAX)
         self.rtde_c.moveJ(target.tolist(), vel, acc)
         self.cmd_q = np.asarray(self.rtde_r.getActualQ(), dtype=float)
 
