@@ -1,10 +1,17 @@
-from src.epivault.mcap_recorder import McapRecorder
-from schema_pb2 import ArmJointFrame, EpisodeMeta, ImageFrame, PoseFrame
+from epivault.mcap_recorder import McapRecorder
+from epivault.schema_pb2 import ArmJointFrame, EpisodeMeta, ImageFrame, PoseFrame
 
 
-class DataOrganizer:
+class DataOrganizer: 
+    """
+    VLA数据组织器，按Protobuf编排写入MCAP。
+    publish_time: 传感器或数据源实际产出该帧的纳秒时间戳（用于多模态数据对齐）。
+    log_time: 采集端接收并记录该帧的纳秒时间戳（用于MCAP索引、时长统计与通信延迟排查）。
+    """
+
     def __init__(self, file_path: str):
         self.recorder = McapRecorder(file_path)
+        self.last_log_time = 0
 
     def write_arm_joint(
         self,
@@ -16,6 +23,7 @@ class DataOrganizer:
         sequence: int = 0,
     ):
         msg = ArmJointFrame(pos=pos, gripper=gripper)
+        self.last_log_time = log_time
         self.recorder.write(
             topic=topic,
             data=msg.SerializeToString(),
@@ -39,6 +47,7 @@ class DataOrganizer:
             orientation=orientation,
             gripper=gripper,
         )
+        self.last_log_time = log_time
         self.recorder.write(
             topic=topic,
             data=msg.SerializeToString(),
@@ -64,6 +73,7 @@ class DataOrganizer:
             height=height,
             data=data,
         )
+        self.last_log_time = log_time
         self.recorder.write(
             topic=topic,
             data=msg.SerializeToString(),
@@ -77,22 +87,18 @@ class DataOrganizer:
         episode_id: str,               # 单集编号标识
         task_prompt: str,              # 自然语言任务指令
         robot_type: str,               # 机器人型号
-        log_time: int,
-        publish_time: int,
-        fps: int = 30,                 # 基准采样帧率
         topic: str = "/episode/meta",
     ):
         msg = EpisodeMeta(
             episode_id=episode_id,
             task_prompt=task_prompt,
             robot_type=robot_type,
-            fps=fps,
         )
         self.recorder.write(
             topic=topic,
             data=msg.SerializeToString(),
-            log_time=log_time,
-            publish_time=publish_time,
+            log_time=self.last_log_time,
+            publish_time=self.last_log_time,
         )
 
     def save(self, is_finished: bool):
