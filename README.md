@@ -1,7 +1,7 @@
 # TeleCap-DAQ: General-Purpose Robot Teleoperation Framework
 
 <p align="center">
-  <img src="imgs/pipeline.jpg" width="95%" alt="TeleCap-DAQ Data Acquisition Pipeline" />
+  <img src="scripts/imgs/pipeline.jpg" width="95%" alt="TeleCap-DAQ Data Acquisition Pipeline" />
 </p>
 
 **TeleCap-DAQ** is a decoupled, high-throughput robotic teleoperation and multimodal data acquisition framework built for VLA (Vision-Language-Action) model training. It cleanly separates hardware teleoperation and capture (`telerig`) from raw single-file MCAP serialization and storage (`epivault`), enabling **"collect once, convert to any training format."**
