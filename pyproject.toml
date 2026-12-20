@@ -40,6 +40,7 @@ epivault = [
 telerig = [
     { include-group = "common" },
     "opencv-python==4.10.0.84",
+    "pyrealsense2",
     "pyrobotiqgripper==3.0.0",
     "pyzed",
 ]
