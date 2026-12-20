@@ -15,6 +15,7 @@ from omegaconf import OmegaConf
 import zmq
 
 from epivault.organize_data import DataOrganizer
+from telerig.camera.realsense.realsense_d435i import RealSenseD435i
 from telerig.camera.zed.zed_mini import ZedMini
 
 CONFIG_PATH = Path(__file__).resolve().parent / "record.yaml"
@@ -159,13 +160,13 @@ class BaseRecorder:
         self.close_devices()
 
 
-class ur5_robotiq_gello_zedmini_realsensed455(BaseRecorder):
-    """UR5+Robotiq+GELLO+ZED Mini(腕部)+RealSense D455(顶部预留)采集子类。"""
+class ur5_robotiq_gello_zedmini_realsensed435i(BaseRecorder):
+    """UR5+Robotiq+GELLO+ZED Mini(腕部)+RealSense D435i(顶部)采集子类。"""
 
-    # 初始化相机与ZMQ订阅端并读取舍弃首帧完成设备预热
+    # 初始化双相机与ZMQ订阅端并读取舍弃首帧完成设备预热
     def setup_devices(self):
         self.wrist_cam = ZedMini()
-        # self.top_cam = RealSenseD455()  # 顶部相机写好后在此初始化
+        self.top_cam = RealSenseD435i()
 
         self.zmq_ctx = zmq.Context()
         self.sub_sock = self.zmq_ctx.socket(zmq.SUB)
@@ -174,33 +175,48 @@ class ur5_robotiq_gello_zedmini_realsensed455(BaseRecorder):
         self.sub_sock.connect(self.cfg.zmq_addr)
 
         self.wrist_cam.image_pub()
+        self.top_cam.image_pub()
         self.latest_arm = pickle.loads(self.sub_sock.recv())
 
-    # 采集单帧相机图像与最新UR5/夹爪状态数据
+    # 采集双相机图像与最新UR5/夹爪状态数据
     def read_frame(self):
         wrist_bgr = self.wrist_cam.image_pub()
-        cam_pub_time = time.time_ns()
-        # top_bgr = self.top_cam.image_pub()  # 顶部相机取帧预留位置
+        wrist_pub_time = time.time_ns()
+        top_bgr = self.top_cam.image_pub()
+        top_pub_time = time.time_ns()
         while self.sub_sock.poll(0):
             self.latest_arm = pickle.loads(self.sub_sock.recv())
         log_time = time.time_ns()
-        return wrist_bgr, self.latest_arm, cam_pub_time, log_time
+        return wrist_bgr, wrist_pub_time, top_bgr, top_pub_time, self.latest_arm, log_time
 
-    # 将单帧图像、UR5关节角及转换后的四元数位姿写入DataOrganizer
+    # 将双相机图像、UR5关节角及转换后的四元数位姿写入DataOrganizer
     def write_frame(self, org: DataOrganizer, frame, seq: int):
-        wrist_bgr, arm_data, cam_pub_time, log_time = frame
+        wrist_bgr, wrist_pub_time, top_bgr, top_pub_time, arm_data, log_time = frame
         topics = self.cfg.topics
 
-        _, jpg_buf = cv2.imencode(".jpg", wrist_bgr)
-        h, w = wrist_bgr.shape[:2]
+        _, wrist_jpg = cv2.imencode(".jpg", wrist_bgr)
+        wrist_h, wrist_w = wrist_bgr.shape[:2]
         org.write_cam_image(
             topic=topics.wrist_cam,
-            data=jpg_buf.tobytes(),
-            width=w,
-            height=h,
+            data=wrist_jpg.tobytes(),
+            width=wrist_w,
+            height=wrist_h,
             img_format="jpeg",
             log_time=log_time,
-            publish_time=cam_pub_time,
+            publish_time=wrist_pub_time,
+            sequence=seq,
+        )
+
+        _, top_jpg = cv2.imencode(".jpg", top_bgr)
+        top_h, top_w = top_bgr.shape[:2]
+        org.write_cam_image(
+            topic=topics.top_cam,
+            data=top_jpg.tobytes(),
+            width=top_w,
+            height=top_h,
+            img_format="jpeg",
+            log_time=log_time,
+            publish_time=top_pub_time,
             sequence=seq,
         )
 
@@ -238,9 +254,10 @@ class ur5_robotiq_gello_zedmini_realsensed455(BaseRecorder):
             sequence=seq,
         )
 
-    # 关闭ZED相机与ZMQ订阅连接
+    # 关闭双相机与ZMQ订阅连接
     def close_devices(self):
         self.wrist_cam.zed.close()
+        self.top_cam.pipeline.stop()
         self.sub_sock.close()
         self.zmq_ctx.term()
 

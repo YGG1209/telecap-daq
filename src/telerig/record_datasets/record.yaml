@@ -2,7 +2,7 @@ robot: "ur5"
 gripper: "robotiq"
 teleop: "gello"
 wrist_cam: "zedmini"
-top_cam: "realsensed455"
+top_cam: "realsensed435i"
 
 num_episodes: 10
 save_dir: "/home/ygg/ygg_ws/telecap-daq/output"

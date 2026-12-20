@@ -561,6 +561,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyrealsense2"
+version = "2.59.2.11152"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d2/de/25c97112f58d7948a8719372106e538f642990ee2b13ea073cbe8d3ebfad/pyrealsense2-2.59.2.11152-cp311-cp311-manylinux1_x86_64.whl", hash = "sha256:26fda8dac66ba838916e4457b2a639199c494ac876a9748008ca18668f0adf78", size = 13591723, upload-time = "2026-11-15T10:43:31.625Z" },
+    { url = "https://files.pythonhosted.org/packages/be/f7/2bcddfac2974a50747210030709a254c183644aef4f0cfa61518a16771ac/pyrealsense2-2.59.2.11152-cp311-cp311-win_amd64.whl", hash = "sha256:68a4d7694ef2551f1869e676ccd95c5e04a75f31c2dd5ce3da4a50f0a65513e5", size = 9433284, upload-time = "2026-11-15T10:43:37.117Z" },
+]
+
+[[package]]
 name = "pyrobotiqgripper"
 version = "3.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -749,6 +758,7 @@ telerig = [
     { name = "numpy" },
     { name = "omegaconf" },
     { name = "opencv-python" },
+    { name = "pyrealsense2" },
     { name = "pyrobotiqgripper" },
     { name = "pyzed" },
     { name = "pyzmq" },
@@ -787,6 +797,7 @@ telerig = [
     { name = "numpy", specifier = "==1.26.4" },
     { name = "omegaconf", specifier = "==2.3.0" },
     { name = "opencv-python", specifier = "==4.10.0.84" },
+    { name = "pyrealsense2" },
     { name = "pyrobotiqgripper", specifier = "==3.0.0" },
     { name = "pyzed", url = "https://download.stereolabs.com/zedsdk/5.6/whl/linux_x86_64/pyzed-5.6-cp311-cp311-linux_x86_64.whl" },
     { name = "pyzmq" },
